@@ -1,0 +1,29 @@
+name: Decode binary assets
+on:
+  push:
+    branches: [main]
+    paths: ["_b64/**", ".github/workflows/decode-assets.yml"]
+  workflow_dispatch:
+concurrency: decode
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode _b64 files into place
+        run: |
+          set -e
+          [ -d _b64 ] || exit 0
+          find _b64 -type f -name '*.b64' | while read -r f; do
+            out="${f#_b64/}"; out="${out%.b64}"
+            mkdir -p "$(dirname "$out")"
+            base64 -d "$f" > "$out"
+          done
+          git rm -rq _b64
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Decode binary assets" || exit 0
+          git push
